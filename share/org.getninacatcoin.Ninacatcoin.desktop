@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Ninacatcoin GUI
+GenericName=Ninacatcoin-GUI
+Comment=Ninacatcoin GUI
+Exec=ninacatcoin-wallet-gui
+Type=Application
+Terminal=false
+Categories=Network;Qt;Finance;Office;
+Icon=org.getninacatcoin.Ninacatcoin
+StartupNotify=true
