@@ -1,0 +1,16 @@
+Determining if the -Wl,-z,noexecheap linker flag is supported failed with the following output:
+Change Dir: '/mnt/i/ninacatcoin-gui/build-linux/CMakeFiles/CMakeTmp'
+
+Run Build Command(s): /opt/cmake-3.28.3/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_16dfa/fast
+/usr/bin/gmake  -f CMakeFiles/cmTC_16dfa.dir/build.make CMakeFiles/cmTC_16dfa.dir/build
+gmake[1]: Entering directory '/mnt/i/ninacatcoin-gui/build-linux/CMakeFiles/CMakeTmp'
+Building C object CMakeFiles/cmTC_16dfa.dir/CheckLinkerFlag.c.o
+/usr/bin/cc   -Wl,-z,noexecheap  -std=c11   -Wl,-z,noexecheap -o CMakeFiles/cmTC_16dfa.dir/CheckLinkerFlag.c.o -c /mnt/i/ninacatcoin-gui/ninacatcoin/cmake/CheckLinkerFlag.c
+Linking C executable cmTC_16dfa
+/opt/cmake-3.28.3/bin/cmake -E cmake_link_script CMakeFiles/cmTC_16dfa.dir/link.txt --verbose=1
+/usr/bin/cc -Wl,-z,noexecheap  CMakeFiles/cmTC_16dfa.dir/CheckLinkerFlag.c.o -o cmTC_16dfa 
+/usr/bin/ld: warning: -z noexecheap ignored
+gmake[1]: Leaving directory '/mnt/i/ninacatcoin-gui/build-linux/CMakeFiles/CMakeTmp'
+
+
+

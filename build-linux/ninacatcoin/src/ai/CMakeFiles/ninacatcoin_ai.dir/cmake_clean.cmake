@@ -1,0 +1,43 @@
+file(REMOVE_RECURSE
+  "CMakeFiles/ninacatcoin_ai.dir/ai_auto_updater.cpp.o"
+  "CMakeFiles/ninacatcoin_ai.dir/ai_auto_updater.cpp.o.d"
+  "CMakeFiles/ninacatcoin_ai.dir/ai_checkpoint_monitor.cpp.o"
+  "CMakeFiles/ninacatcoin_ai.dir/ai_checkpoint_monitor.cpp.o.d"
+  "CMakeFiles/ninacatcoin_ai.dir/ai_checkpoint_validator.cpp.o"
+  "CMakeFiles/ninacatcoin_ai.dir/ai_checkpoint_validator.cpp.o.d"
+  "CMakeFiles/ninacatcoin_ai.dir/ai_forced_remediation.cpp.o"
+  "CMakeFiles/ninacatcoin_ai.dir/ai_forced_remediation.cpp.o.d"
+  "CMakeFiles/ninacatcoin_ai.dir/ai_hashrate_recovery_monitor.cpp.o"
+  "CMakeFiles/ninacatcoin_ai.dir/ai_hashrate_recovery_monitor.cpp.o.d"
+  "CMakeFiles/ninacatcoin_ai.dir/ai_integrity_verifier.cpp.o"
+  "CMakeFiles/ninacatcoin_ai.dir/ai_integrity_verifier.cpp.o.d"
+  "CMakeFiles/ninacatcoin_ai.dir/ai_lwma_learning.cpp.o"
+  "CMakeFiles/ninacatcoin_ai.dir/ai_lwma_learning.cpp.o.d"
+  "CMakeFiles/ninacatcoin_ai.dir/ai_module.cpp.o"
+  "CMakeFiles/ninacatcoin_ai.dir/ai_module.cpp.o.d"
+  "CMakeFiles/ninacatcoin_ai.dir/ai_network_sandbox.cpp.o"
+  "CMakeFiles/ninacatcoin_ai.dir/ai_network_sandbox.cpp.o.d"
+  "CMakeFiles/ninacatcoin_ai.dir/ai_quarantine_system.cpp.o"
+  "CMakeFiles/ninacatcoin_ai.dir/ai_quarantine_system.cpp.o.d"
+  "CMakeFiles/ninacatcoin_ai.dir/ai_sandbox.cpp.o"
+  "CMakeFiles/ninacatcoin_ai.dir/ai_sandbox.cpp.o.d"
+  "CMakeFiles/ninacatcoin_ai.dir/ai_version_checker.cpp.o"
+  "CMakeFiles/ninacatcoin_ai.dir/ai_version_checker.cpp.o.d"
+  "CMakeFiles/ninacatcoin_ai.dir/full_integrity_verifier.cpp.o"
+  "CMakeFiles/ninacatcoin_ai.dir/full_integrity_verifier.cpp.o.d"
+  "CMakeFiles/ninacatcoin_ai.dir/nina_ia_auto_update.cpp.o"
+  "CMakeFiles/ninacatcoin_ai.dir/nina_ia_auto_update.cpp.o.d"
+  "CMakeFiles/ninacatcoin_ai.dir/nina_network_optimizer.cpp.o"
+  "CMakeFiles/ninacatcoin_ai.dir/nina_network_optimizer.cpp.o.d"
+  "CMakeFiles/ninacatcoin_ai.dir/nina_ring_enhancer.cpp.o"
+  "CMakeFiles/ninacatcoin_ai.dir/nina_ring_enhancer.cpp.o.d"
+  "CMakeFiles/ninacatcoin_ai.dir/nina_smart_mempool.cpp.o"
+  "CMakeFiles/ninacatcoin_ai.dir/nina_smart_mempool.cpp.o.d"
+  "libninacatcoin_ai.a"
+  "libninacatcoin_ai.pdb"
+)
+
+# Per-language clean rules from dependency scanning.
+foreach(lang CXX)
+  include(CMakeFiles/ninacatcoin_ai.dir/cmake_clean_${lang}.cmake OPTIONAL)
+endforeach()

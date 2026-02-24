@@ -227,8 +227,10 @@ namespace cryptonote
               m_checkpoints_path(""),
               m_last_dns_checkpoints_update(0),
               m_last_json_checkpoints_update(0),
+              m_last_checkpoints_dat_update(0),
               m_disable_dns_checkpoints(false),
               m_update_download(0),
+              m_checkpoints_dat_download(0),
               m_nettype(UNDEFINED),
               m_update_available(false)
   {
@@ -295,6 +297,111 @@ namespace cryptonote
     return res;
   }
   //-----------------------------------------------------------------------------------
+  bool core::update_checkpoints_dat()
+  {
+#if defined(PER_BLOCK_CHECKPOINT)
+    if (m_offline)
+      return true;
+
+    // Don't download if already in progress
+    {
+      boost::lock_guard<boost::mutex> lock(m_checkpoints_dat_mutex);
+      if (m_checkpoints_dat_download != 0)
+      {
+        if (tools::download_finished(m_checkpoints_dat_download))
+        {
+          m_checkpoints_dat_download = 0;
+        }
+        else
+        {
+          MDEBUG("checkpoints.dat download already in progress");
+          return true;
+        }
+      }
+    }
+
+    const std::string url = Blockchain::get_checkpoints_dat_url();
+    const uint32_t current_groups = m_blockchain_storage.get_compiled_block_hash_groups();
+    const uint64_t current_height = m_blockchain_storage.get_current_blockchain_height();
+    const uint64_t covered_height = current_groups * HASH_OF_HASHES_STEP;
+
+    // Only check if chain has grown beyond current coverage
+    if (current_height <= covered_height)
+    {
+      MDEBUG("checkpoints.dat covers " << covered_height << " blocks, chain at " << current_height << " - no update needed");
+      return true;
+    }
+
+    // Build download path: <data-dir>/checkpoints.dat
+    boost::filesystem::path dat_path = boost::filesystem::path(m_config_folder) / "checkpoints.dat";
+    std::string tmppath = dat_path.string() + ".tmp";
+
+    MINFO("Checking for updated checkpoints.dat from " << url << " (current: " << current_groups << " groups, " << covered_height << " blocks)");
+
+    boost::lock_guard<boost::mutex> lock(m_checkpoints_dat_mutex);
+    m_checkpoints_dat_download = tools::download_async(tmppath, url,
+      [this, dat_path, current_groups](const std::string &tmppath, const std::string &uri, bool success)
+      {
+        if (!success)
+        {
+          MWARNING("Failed to download checkpoints.dat from " << uri);
+          boost::filesystem::remove(tmppath);
+          return;
+        }
+
+        // Validate downloaded file
+        std::string data;
+        if (!epee::file_io_utils::load_file_to_string(tmppath, data) || data.size() < 4)
+        {
+          MWARNING("Downloaded checkpoints.dat is invalid (too small or unreadable)");
+          boost::filesystem::remove(tmppath);
+          return;
+        }
+
+        const unsigned char *p = reinterpret_cast<const unsigned char*>(data.data());
+        const uint32_t nblocks = *p | ((*(p+1))<<8) | ((*(p+2))<<16) | ((*(p+3))<<24);
+        const size_t expected_size = 4 + nblocks * (sizeof(crypto::hash) * 2);
+        if (data.size() != expected_size)
+        {
+          MWARNING("Downloaded checkpoints.dat has wrong size: " << data.size() << " (expected " << expected_size << ")");
+          boost::filesystem::remove(tmppath);
+          return;
+        }
+
+        if (nblocks <= current_groups)
+        {
+          MINFO("Downloaded checkpoints.dat has " << nblocks << " groups (same or less than current " << current_groups << ") - no update");
+          boost::filesystem::remove(tmppath);
+          return;
+        }
+
+        // Move tmp to final location
+        std::error_code e = tools::replace_file(tmppath, dat_path.string());
+        if (e)
+        {
+          MERROR("Failed to move downloaded checkpoints.dat: " << e.message());
+          boost::filesystem::remove(tmppath);
+          return;
+        }
+
+        // Load the new file into memory
+        if (m_blockchain_storage.load_checkpoints_dat_from_file(dat_path.string()))
+        {
+          MGINFO_GREEN("Successfully updated checkpoints.dat: " << nblocks << " groups (" << nblocks * HASH_OF_HASHES_STEP << " blocks covered)");
+        }
+        else
+        {
+          MWARNING("Downloaded checkpoints.dat saved but failed to load into memory");
+        }
+      }
+    );
+
+    return true;
+#else
+    return true;
+#endif
+  }
+  //-----------------------------------------------------------------------------------
   void core::stop()
   {
     m_miner.stop();
@@ -305,6 +412,15 @@ namespace cryptonote
       boost::lock_guard<boost::mutex> lock(m_update_mutex);
       handle = m_update_download;
       m_update_download = 0;
+    }
+    if (handle)
+      tools::download_cancel(handle);
+
+    // Cancel checkpoints.dat download if in progress
+    {
+      boost::lock_guard<boost::mutex> lock(m_checkpoints_dat_mutex);
+      handle = m_checkpoints_dat_download;
+      m_checkpoints_dat_download = 0;
     }
     if (handle)
       tools::download_cancel(handle);
@@ -1684,6 +1800,7 @@ namespace cryptonote
     relay_txpool_transactions(); // txpool handles periodic DB checking
     m_check_updates_interval.do_call(boost::bind(&core::check_updates, this));
     m_check_disk_space_interval.do_call(boost::bind(&core::check_disk_space, this));
+    m_check_checkpoints_dat_interval.do_call(boost::bind(&core::update_checkpoints_dat, this));
     m_block_rate_interval.do_call(boost::bind(&core::check_block_rate, this));
     m_blockchain_pruning_interval.do_call(boost::bind(&core::update_blockchain_pruning, this));
     m_diff_recalc_interval.do_call(boost::bind(&core::recalculate_difficulties, this));

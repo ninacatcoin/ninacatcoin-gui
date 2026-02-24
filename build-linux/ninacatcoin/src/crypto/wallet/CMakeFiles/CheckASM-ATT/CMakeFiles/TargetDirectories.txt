@@ -1,0 +1,2 @@
+/mnt/i/ninacatcoin-gui/build-linux/ninacatcoin/src/crypto/wallet/CMakeFiles/CheckASM-ATT/CMakeFiles/edit_cache.dir
+/mnt/i/ninacatcoin-gui/build-linux/ninacatcoin/src/crypto/wallet/CMakeFiles/CheckASM-ATT/CMakeFiles/rebuild_cache.dir

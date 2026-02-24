@@ -748,6 +748,17 @@ namespace cryptonote
      bool update_checkpoints(const bool skip_dns = false);
 
      /**
+      * @brief periodically downloads checkpoints.dat from hosting
+      *
+      * Downloads checkpoints.dat from the configured hosting URL every 30 minutes.
+      * If the downloaded file has more groups than the current one, it updates
+      * the in-memory block hashes for faster sync.
+      *
+      * @return true on success or if no update needed
+      */
+     bool update_checkpoints_dat();
+
+     /**
       * @brief tells the daemon to wind down operations and stop running
       *
       * Currently this function raises SIGTERM, allowing the installed signal
@@ -1078,6 +1089,7 @@ namespace cryptonote
      epee::math_helper::once_a_time_seconds<60*60*2, true> m_fork_moaner; //!< interval for checking HardFork status
      epee::math_helper::once_a_time_seconds<60*60*12, true> m_check_updates_interval; //!< interval for checking for new versions
      epee::math_helper::once_a_time_seconds<60*10, true> m_check_disk_space_interval; //!< interval for checking for disk space
+     epee::math_helper::once_a_time_seconds<60*30, true> m_check_checkpoints_dat_interval; //!< interval for checking for updated checkpoints.dat (every 30 min)
      epee::math_helper::once_a_time_seconds<90, false> m_block_rate_interval; //!< interval for checking block rate
      epee::math_helper::once_a_time_seconds<60*60*5, true> m_blockchain_pruning_interval; //!< interval for incremental blockchain pruning
      epee::math_helper::once_a_time_seconds<60*60*24*7, false> m_diff_recalc_interval; //!< interval for recalculating difficulties
@@ -1111,6 +1123,10 @@ namespace cryptonote
      tools::download_async_handle m_update_download;
      size_t m_last_update_length;
      boost::mutex m_update_mutex;
+
+     tools::download_async_handle m_checkpoints_dat_download;
+     boost::mutex m_checkpoints_dat_mutex;
+     time_t m_last_checkpoints_dat_update; //!< last time checkpoints.dat was checked
 
      bool m_offline;
 

@@ -1,0 +1,90 @@
+Determining if the -Wl,--no-undefined linker flag is supported passed with the following output:
+Change Dir: '/mnt/i/ninacatcoin-gui/build-linux/CMakeFiles/CMakeTmp'
+
+Run Build Command(s): /opt/cmake-3.28.3/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_ff61f/fast
+/usr/bin/gmake  -f CMakeFiles/cmTC_ff61f.dir/build.make CMakeFiles/cmTC_ff61f.dir/build
+gmake[1]: Entering directory '/mnt/i/ninacatcoin-gui/build-linux/CMakeFiles/CMakeTmp'
+Building C object CMakeFiles/cmTC_ff61f.dir/CheckLinkerFlag.c.o
+/usr/bin/cc   -Wl,--no-undefined  -std=c11   -Wl,--no-undefined -o CMakeFiles/cmTC_ff61f.dir/CheckLinkerFlag.c.o -c /mnt/i/ninacatcoin-gui/ninacatcoin/cmake/CheckLinkerFlag.c
+Linking C executable cmTC_ff61f
+/opt/cmake-3.28.3/bin/cmake -E cmake_link_script CMakeFiles/cmTC_ff61f.dir/link.txt --verbose=1
+/usr/bin/cc -Wl,--no-undefined  CMakeFiles/cmTC_ff61f.dir/CheckLinkerFlag.c.o -o cmTC_ff61f 
+gmake[1]: Leaving directory '/mnt/i/ninacatcoin-gui/build-linux/CMakeFiles/CMakeTmp'
+
+
+
+Determining if the -Wl,-undefined,error linker flag is supported passed with the following output:
+Change Dir: '/mnt/i/ninacatcoin-gui/build-linux/CMakeFiles/CMakeTmp'
+
+Run Build Command(s): /opt/cmake-3.28.3/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_6aafc/fast
+/usr/bin/gmake  -f CMakeFiles/cmTC_6aafc.dir/build.make CMakeFiles/cmTC_6aafc.dir/build
+gmake[1]: Entering directory '/mnt/i/ninacatcoin-gui/build-linux/CMakeFiles/CMakeTmp'
+Building C object CMakeFiles/cmTC_6aafc.dir/CheckLinkerFlag.c.o
+/usr/bin/cc   -Wl,-undefined,error  -std=c11   -Wl,-undefined,error -o CMakeFiles/cmTC_6aafc.dir/CheckLinkerFlag.c.o -c /mnt/i/ninacatcoin-gui/ninacatcoin/cmake/CheckLinkerFlag.c
+Linking C executable cmTC_6aafc
+/opt/cmake-3.28.3/bin/cmake -E cmake_link_script CMakeFiles/cmTC_6aafc.dir/link.txt --verbose=1
+/usr/bin/cc -Wl,-undefined,error  CMakeFiles/cmTC_6aafc.dir/CheckLinkerFlag.c.o -o cmTC_6aafc 
+gmake[1]: Leaving directory '/mnt/i/ninacatcoin-gui/build-linux/CMakeFiles/CMakeTmp'
+
+
+
+Determining if the -pie linker flag is supported passed with the following output:
+Change Dir: '/mnt/i/ninacatcoin-gui/build-linux/CMakeFiles/CMakeTmp'
+
+Run Build Command(s): /opt/cmake-3.28.3/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_e87a2/fast
+/usr/bin/gmake  -f CMakeFiles/cmTC_e87a2.dir/build.make CMakeFiles/cmTC_e87a2.dir/build
+gmake[1]: Entering directory '/mnt/i/ninacatcoin-gui/build-linux/CMakeFiles/CMakeTmp'
+Building C object CMakeFiles/cmTC_e87a2.dir/CheckLinkerFlag.c.o
+/usr/bin/cc   -pie  -std=c11   -pie -o CMakeFiles/cmTC_e87a2.dir/CheckLinkerFlag.c.o -c /mnt/i/ninacatcoin-gui/ninacatcoin/cmake/CheckLinkerFlag.c
+Linking C executable cmTC_e87a2
+/opt/cmake-3.28.3/bin/cmake -E cmake_link_script CMakeFiles/cmTC_e87a2.dir/link.txt --verbose=1
+/usr/bin/cc -pie  CMakeFiles/cmTC_e87a2.dir/CheckLinkerFlag.c.o -o cmTC_e87a2 
+gmake[1]: Leaving directory '/mnt/i/ninacatcoin-gui/build-linux/CMakeFiles/CMakeTmp'
+
+
+
+Determining if the -Wl,-z,relro linker flag is supported passed with the following output:
+Change Dir: '/mnt/i/ninacatcoin-gui/build-linux/CMakeFiles/CMakeTmp'
+
+Run Build Command(s): /opt/cmake-3.28.3/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_573b5/fast
+/usr/bin/gmake  -f CMakeFiles/cmTC_573b5.dir/build.make CMakeFiles/cmTC_573b5.dir/build
+gmake[1]: Entering directory '/mnt/i/ninacatcoin-gui/build-linux/CMakeFiles/CMakeTmp'
+Building C object CMakeFiles/cmTC_573b5.dir/CheckLinkerFlag.c.o
+/usr/bin/cc   -Wl,-z,relro  -std=c11   -Wl,-z,relro -o CMakeFiles/cmTC_573b5.dir/CheckLinkerFlag.c.o -c /mnt/i/ninacatcoin-gui/ninacatcoin/cmake/CheckLinkerFlag.c
+Linking C executable cmTC_573b5
+/opt/cmake-3.28.3/bin/cmake -E cmake_link_script CMakeFiles/cmTC_573b5.dir/link.txt --verbose=1
+/usr/bin/cc -Wl,-z,relro  CMakeFiles/cmTC_573b5.dir/CheckLinkerFlag.c.o -o cmTC_573b5 
+gmake[1]: Leaving directory '/mnt/i/ninacatcoin-gui/build-linux/CMakeFiles/CMakeTmp'
+
+
+
+Determining if the -Wl,-z,now linker flag is supported passed with the following output:
+Change Dir: '/mnt/i/ninacatcoin-gui/build-linux/CMakeFiles/CMakeTmp'
+
+Run Build Command(s): /opt/cmake-3.28.3/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_15fc2/fast
+/usr/bin/gmake  -f CMakeFiles/cmTC_15fc2.dir/build.make CMakeFiles/cmTC_15fc2.dir/build
+gmake[1]: Entering directory '/mnt/i/ninacatcoin-gui/build-linux/CMakeFiles/CMakeTmp'
+Building C object CMakeFiles/cmTC_15fc2.dir/CheckLinkerFlag.c.o
+/usr/bin/cc   -Wl,-z,now  -std=c11   -Wl,-z,now -o CMakeFiles/cmTC_15fc2.dir/CheckLinkerFlag.c.o -c /mnt/i/ninacatcoin-gui/ninacatcoin/cmake/CheckLinkerFlag.c
+Linking C executable cmTC_15fc2
+/opt/cmake-3.28.3/bin/cmake -E cmake_link_script CMakeFiles/cmTC_15fc2.dir/link.txt --verbose=1
+/usr/bin/cc -Wl,-z,now  CMakeFiles/cmTC_15fc2.dir/CheckLinkerFlag.c.o -o cmTC_15fc2 
+gmake[1]: Leaving directory '/mnt/i/ninacatcoin-gui/build-linux/CMakeFiles/CMakeTmp'
+
+
+
+Determining if the -Wl,-z,noexecstack linker flag is supported passed with the following output:
+Change Dir: '/mnt/i/ninacatcoin-gui/build-linux/CMakeFiles/CMakeTmp'
+
+Run Build Command(s): /opt/cmake-3.28.3/bin/cmake -E env VERBOSE=1 /usr/bin/gmake -f Makefile cmTC_db8c5/fast
+/usr/bin/gmake  -f CMakeFiles/cmTC_db8c5.dir/build.make CMakeFiles/cmTC_db8c5.dir/build
+gmake[1]: Entering directory '/mnt/i/ninacatcoin-gui/build-linux/CMakeFiles/CMakeTmp'
+Building C object CMakeFiles/cmTC_db8c5.dir/CheckLinkerFlag.c.o
+/usr/bin/cc   -Wl,-z,noexecstack  -std=c11   -Wl,-z,noexecstack -o CMakeFiles/cmTC_db8c5.dir/CheckLinkerFlag.c.o -c /mnt/i/ninacatcoin-gui/ninacatcoin/cmake/CheckLinkerFlag.c
+Linking C executable cmTC_db8c5
+/opt/cmake-3.28.3/bin/cmake -E cmake_link_script CMakeFiles/cmTC_db8c5.dir/link.txt --verbose=1
+/usr/bin/cc -Wl,-z,noexecstack  CMakeFiles/cmTC_db8c5.dir/CheckLinkerFlag.c.o -o cmTC_db8c5 
+gmake[1]: Leaving directory '/mnt/i/ninacatcoin-gui/build-linux/CMakeFiles/CMakeTmp'
+
+
+

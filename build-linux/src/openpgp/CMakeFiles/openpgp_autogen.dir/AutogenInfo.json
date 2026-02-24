@@ -1,0 +1,115 @@
+{
+	"BUILD_DIR" : "/mnt/i/ninacatcoin-gui/build-linux/src/openpgp/openpgp_autogen",
+	"CMAKE_BINARY_DIR" : "/mnt/i/ninacatcoin-gui/build-linux",
+	"CMAKE_CURRENT_BINARY_DIR" : "/mnt/i/ninacatcoin-gui/build-linux/src/openpgp",
+	"CMAKE_CURRENT_SOURCE_DIR" : "/mnt/i/ninacatcoin-gui/src/openpgp",
+	"CMAKE_EXECUTABLE" : "/opt/cmake-3.28.3/bin/cmake",
+	"CMAKE_LIST_FILES" : [ "/mnt/i/ninacatcoin-gui/src/openpgp/CMakeLists.txt" ],
+	"CMAKE_SOURCE_DIR" : "/mnt/i/ninacatcoin-gui",
+	"DEP_FILE" : "/mnt/i/ninacatcoin-gui/build-linux/src/openpgp/openpgp_autogen/deps",
+	"DEP_FILE_RULE_NAME" : "openpgp_autogen/timestamp",
+	"HEADERS" : 
+	[
+		[
+			"/mnt/i/ninacatcoin-gui/src/openpgp/hash.h",
+			"MU",
+			"EWIEGA46WW/moc_hash.cpp",
+			null
+		],
+		[
+			"/mnt/i/ninacatcoin-gui/src/openpgp/mpi.h",
+			"MU",
+			"EWIEGA46WW/moc_mpi.cpp",
+			null
+		],
+		[
+			"/mnt/i/ninacatcoin-gui/src/openpgp/openpgp.h",
+			"MU",
+			"EWIEGA46WW/moc_openpgp.cpp",
+			null
+		],
+		[
+			"/mnt/i/ninacatcoin-gui/src/openpgp/packet_stream.h",
+			"MU",
+			"EWIEGA46WW/moc_packet_stream.cpp",
+			null
+		],
+		[
+			"/mnt/i/ninacatcoin-gui/src/openpgp/s_expression.h",
+			"MU",
+			"EWIEGA46WW/moc_s_expression.cpp",
+			null
+		],
+		[
+			"/mnt/i/ninacatcoin-gui/src/openpgp/serialization.h",
+			"MU",
+			"EWIEGA46WW/moc_serialization.cpp",
+			null
+		]
+	],
+	"HEADER_EXTENSIONS" : [ "h", "hh", "h++", "hm", "hpp", "hxx", "in", "txx" ],
+	"INCLUDE_DIR" : "/mnt/i/ninacatcoin-gui/build-linux/src/openpgp/openpgp_autogen/include",
+	"MOC_COMPILATION_FILE" : "/mnt/i/ninacatcoin-gui/build-linux/src/openpgp/openpgp_autogen/mocs_compilation.cpp",
+	"MOC_DEFINITIONS" : [ "QT_NO_DEBUG", "WITH_DESKTOP_ENTRY", "WITH_UPDATER" ],
+	"MOC_DEPEND_FILTERS" : 
+	[
+		[
+			"Q_PLUGIN_METADATA",
+			"[\n][ \t]*Q_PLUGIN_METADATA[ \t]*\\([^\\)]*FILE[ \t]*\"([^\"]+)\""
+		]
+	],
+	"MOC_INCLUDES" : 
+	[
+		"/usr/include/x86_64-linux-gnu/qt5",
+		"/usr/include/x86_64-linux-gnu/qt5/QtCore",
+		"/usr/lib/x86_64-linux-gnu/qt5/mkspecs/linux-g++",
+		"/usr/include/x86_64-linux-gnu/qt5/QtQuick",
+		"/usr/include/x86_64-linux-gnu/qt5/QtQmlModels",
+		"/usr/include/x86_64-linux-gnu/qt5/QtQml",
+		"/usr/include/x86_64-linux-gnu/qt5/QtNetwork",
+		"/usr/include/x86_64-linux-gnu/qt5/QtGui",
+		"/usr/include/x86_64-linux-gnu/qt5/QtSvg",
+		"/usr/include/x86_64-linux-gnu/qt5/QtWidgets",
+		"/usr/include/x86_64-linux-gnu/qt5/QtXml",
+		"/mnt/i/ninacatcoin-gui/ninacatcoin/contrib/epee/include",
+		"/usr/include",
+		"/usr/include/c++/13",
+		"/usr/include/x86_64-linux-gnu/c++/13",
+		"/usr/include/c++/13/backward",
+		"/usr/lib/gcc/x86_64-linux-gnu/13/include",
+		"/usr/local/include",
+		"/usr/include/x86_64-linux-gnu"
+	],
+	"MOC_MACRO_NAMES" : [ "Q_OBJECT", "Q_GADGET", "Q_NAMESPACE", "Q_NAMESPACE_EXPORT" ],
+	"MOC_OPTIONS" : [],
+	"MOC_PATH_PREFIX" : false,
+	"MOC_PREDEFS_CMD" : 
+	[
+		"/usr/bin/c++",
+		"-std=gnu++17",
+		"-dM",
+		"-E",
+		"-c",
+		"/opt/cmake-3.28.3/share/cmake-3.28/Modules/CMakeCXXCompilerABI.cpp"
+	],
+	"MOC_PREDEFS_FILE" : "/mnt/i/ninacatcoin-gui/build-linux/src/openpgp/openpgp_autogen/moc_predefs.h",
+	"MOC_RELAXED_MODE" : false,
+	"MOC_SKIP" : [],
+	"MULTI_CONFIG" : false,
+	"PARALLEL" : 6,
+	"PARSE_CACHE_FILE" : "/mnt/i/ninacatcoin-gui/build-linux/src/openpgp/CMakeFiles/openpgp_autogen.dir/ParseCache.txt",
+	"QT_MOC_EXECUTABLE" : "/usr/lib/qt5/bin/moc",
+	"QT_UIC_EXECUTABLE" : "/usr/lib/qt5/bin/uic",
+	"QT_VERSION_MAJOR" : 5,
+	"QT_VERSION_MINOR" : 15,
+	"SETTINGS_FILE" : "/mnt/i/ninacatcoin-gui/build-linux/src/openpgp/CMakeFiles/openpgp_autogen.dir/AutogenUsed.txt",
+	"SOURCES" : 
+	[
+		[ "/mnt/i/ninacatcoin-gui/src/openpgp/openpgp.cpp", "MU", null ]
+	],
+	"UIC_OPTIONS" : [],
+	"UIC_SEARCH_PATHS" : [],
+	"UIC_SKIP" : [],
+	"UIC_UI_FILES" : [],
+	"VERBOSITY" : 0
+}

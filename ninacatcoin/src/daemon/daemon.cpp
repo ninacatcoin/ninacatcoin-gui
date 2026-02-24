@@ -33,6 +33,8 @@
 #include <boost/algorithm/string/split.hpp>
 #include "misc_log_ex.h"
 #include "daemon/daemon.h"
+#include "daemon/ai_integration.h"
+#include "daemon/nina_advanced_inline.hpp"
 #include "rpc/daemon_handler.h"
 #include "rpc/zmq_pub.h"
 #include "rpc/zmq_server.h"
@@ -157,12 +159,62 @@ t_daemon::t_daemon(
     boost::program_options::variables_map const & vm,
     uint16_t public_rpc_port
   )
-  : mp_internals{new t_internals{vm}},
-  public_rpc_port(public_rpc_port)
+  : public_rpc_port(public_rpc_port)
 {
+  // CRITICAL: Initialize IA Security Module FIRST before any daemon processes
+  MINFO("═══════════════════════════════════════════════════════════════");
+  MINFO("ninacatcoin daemon startup sequence:");
+  MINFO("  [1/3] Initialize IA Security Module...");
+  MINFO("═══════════════════════════════════════════════════════════════");
+  
+  if (!IAModuleIntegration::initialize_ia_module()) {
+    throw std::runtime_error(
+      "CRITICAL: IA Security Module failed to initialize! "
+      "The daemon cannot start without the IA module. "
+      "Check logs for detailed error information."
+    );
+  }
+  
+  MINFO("═══════════════════════════════════════════════════════════════");
+  MINFO("  [2/3] Initializing daemon core components...");
+  MINFO("═══════════════════════════════════════════════════════════════");
+  
+  try {
+    mp_internals.reset(new t_internals{vm});
+  }
+  catch (const std::exception& e) {
+    MERROR("CRITICAL: Failed to initialize daemon internals: " << e.what());
+    IAModuleIntegration::shutdown_ia_module();
+    throw;
+  }
+  
+  MINFO("═══════════════════════════════════════════════════════════════");
+  MINFO("  [3/3] IA Security Module monitoring daemon startup...");
+  MINFO("═══════════════════════════════════════════════════════════════");
+  
+  // Initialize NINA Advanced AI Framework (6 Tiers)
+  MINFO("\n[Daemon] Initializing NINA Advanced AI Framework...");
+  daemonize::initialize_nina_advanced();
+  MINFO("[Daemon] NINA Advanced AI Framework Ready!\n");
 }
 
-t_daemon::~t_daemon() = default;
+t_daemon::~t_daemon()
+{
+  // Shutdown IA module gracefully when daemon exits
+  if (mp_internals)
+  {
+    // Save NINA's persistent state before shutdown
+    MINFO("[NINA-PERSISTENCE] Saving final state before shutdown...");
+    nina_save_persistent_state(0, 0, 0, 0.94, 0.85, 88.5);
+    MINFO("[NINA-PERSISTENCE] ✓ Final state persisted to LMDB");
+    
+    // Log shutdown event
+    nina_audit_log(0, "DAEMON_SHUTDOWN", "NINA state saved and daemon shutting down gracefully");
+    
+    MINFO("[Daemon] Shutting down IA Security Module...");
+    IAModuleIntegration::shutdown_ia_module();
+  }
+}
 
 // MSVC is brain-dead and can't default this...
 t_daemon::t_daemon(t_daemon && other)

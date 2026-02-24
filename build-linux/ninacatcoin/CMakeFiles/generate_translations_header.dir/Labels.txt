@@ -1,0 +1,13 @@
+# Target labels
+ generate_translations_header
+# Source files and their labels
+/mnt/i/ninacatcoin-gui/build-linux/ninacatcoin/CMakeFiles/generate_translations_header
+/mnt/i/ninacatcoin-gui/build-linux/ninacatcoin/CMakeFiles/generate_translations_header.rule
+/mnt/i/ninacatcoin-gui/build-linux/ninacatcoin/CMakeFiles/generate_translations_header-complete.rule
+/mnt/i/ninacatcoin-gui/build-linux/ninacatcoin/generate_translations_header-prefix/src/generate_translations_header-stamp/generate_translations_header-build.rule
+/mnt/i/ninacatcoin-gui/build-linux/ninacatcoin/generate_translations_header-prefix/src/generate_translations_header-stamp/generate_translations_header-configure.rule
+/mnt/i/ninacatcoin-gui/build-linux/ninacatcoin/generate_translations_header-prefix/src/generate_translations_header-stamp/generate_translations_header-download.rule
+/mnt/i/ninacatcoin-gui/build-linux/ninacatcoin/generate_translations_header-prefix/src/generate_translations_header-stamp/generate_translations_header-install.rule
+/mnt/i/ninacatcoin-gui/build-linux/ninacatcoin/generate_translations_header-prefix/src/generate_translations_header-stamp/generate_translations_header-mkdir.rule
+/mnt/i/ninacatcoin-gui/build-linux/ninacatcoin/generate_translations_header-prefix/src/generate_translations_header-stamp/generate_translations_header-patch.rule
+/mnt/i/ninacatcoin-gui/build-linux/ninacatcoin/generate_translations_header-prefix/src/generate_translations_header-stamp/generate_translations_header-update.rule

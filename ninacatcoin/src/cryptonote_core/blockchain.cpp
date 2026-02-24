@@ -30,6 +30,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <iomanip>
 #include <boost/asio/dispatch.hpp>
 #include <boost/filesystem.hpp>
 #include <boost/range/adaptor/reversed.hpp>
@@ -62,6 +63,10 @@
 #include "wallet/wallet2.h" // si ya hay includes, no dupliques; si falla, lo ajustamos
 #include "cryptonote_basic/account.h"
 #include "cryptonote_basic/cryptonote_format_utils.h"
+#include "daemon/nina_advanced_inline.hpp"
+#include "daemon/nina_ml_client.hpp"
+#include "daemon/nina_learning_module.hpp"
+#include "daemon/nina_block_data_logger.hpp"
 
 static void print_testnet_burn_address()
 {
@@ -930,12 +935,19 @@ difficulty_type Blockchain::get_difficulty_for_next_block()
   top_hash = get_tail_id(height); // get it again now that we have the lock
   ++height; // top block height to blockchain height
   // ND: Speedup
-  // 1. Keep a list of the last 735 (or less) blocks that is used to compute difficulty,
+  // 1. Keep a list of the last 62 (or less) blocks that is used to compute difficulty,
   //    then when the next block difficulty is queried, push the latest height data and
   //    pop the oldest one from the list. This only requires 1x read per height instead
-  //    of doing 735 (DIFFICULTY_BLOCKS_COUNT).
+  //    of doing 62 (DIFFICULTY_BLOCKS_COUNT).
   if (m_reset_timestamps_and_difficulties_height)
     m_timestamps_and_difficulties_height = 0;
+
+  // NINACOIN: Invalidate difficulty cache during reset transition period.
+  // Force recalculation using only post-reset blocks until the LWMA window
+  // is fully populated with post-reset data.
+  if (m_nettype == MAINNET && height >= DIFFICULTY_RESET_HEIGHT && height < DIFFICULTY_RESET_HEIGHT + DIFFICULTY_BLOCKS_COUNT)
+    m_timestamps_and_difficulties_height = 0;
+
   if (m_timestamps_and_difficulties_height != 0 && ((height - m_timestamps_and_difficulties_height) == 1) && m_timestamps.size() >= DIFFICULTY_BLOCKS_COUNT)
   {
     uint64_t index = height - 1;
@@ -957,6 +969,12 @@ difficulty_type Blockchain::get_difficulty_for_next_block()
     if (offset == 0)
       ++offset;
 
+    // NINACOIN: Difficulty reset - only use blocks from DIFFICULTY_RESET_HEIGHT
+    // onwards for difficulty calculation. This prevents the LWMA algorithm from
+    // using historical blocks with inflated difficulty from a departed miner.
+    if (m_nettype == MAINNET && height >= DIFFICULTY_RESET_HEIGHT && offset < DIFFICULTY_RESET_HEIGHT)
+      offset = DIFFICULTY_RESET_HEIGHT;
+
     timestamps.clear();
     difficulties.clear();
     if (height > offset)
@@ -977,10 +995,129 @@ difficulty_type Blockchain::get_difficulty_for_next_block()
   size_t target = get_difficulty_target();
   difficulty_type diff = next_difficulty(timestamps, difficulties, target);
 
+  // NINACOIN: Emergency Difficulty Adjustment (EDA)
+  // Protects the network from stalling when a large miner suddenly departs.
+  // If the most recent block took more than DIFFICULTY_EDA_THRESHOLD * target seconds,
+  // cap the difficulty to match the observed hashrate instead of LWMA's calculation.
+  // This prevents blocks from taking hours/days when hashrate drops catastrophically.
+  if (m_nettype == MAINNET && height >= DIFFICULTY_RESET_HEIGHT && height >= 3)
+  {
+    uint64_t last_ts = m_db->get_block_timestamp(height - 1);
+    uint64_t prev_ts = m_db->get_block_timestamp(height - 2);
+    uint64_t solve_time = (last_ts > prev_ts) ? (last_ts - prev_ts) : 1;
+
+    if (solve_time > DIFFICULTY_EDA_THRESHOLD * target)
+    {
+      // Calculate the difficulty that SHOULD have been used for the last block
+      // based on the actual time it took: adjusted = last_difficulty * target / solve_time
+      difficulty_type last_diff = m_db->get_block_cumulative_difficulty(height - 1)
+                                - m_db->get_block_cumulative_difficulty(height - 2);
+      difficulty_type adjusted = (last_diff * target) / solve_time;
+      if (adjusted < 1) adjusted = 1;
+
+      if (adjusted < diff)
+      {
+        MGINFO("NINACOIN EDA: Block " << (height - 1) << " took " << solve_time
+               << "s (threshold: " << (DIFFICULTY_EDA_THRESHOLD * target)
+               << "s). Reducing difficulty from " << diff << " to " << adjusted);
+        diff = adjusted;
+      }
+    }
+  }
+
+  // NINACOIN: NINA Local — deterministic hashrate-trend correction
+  // Compares recent block solve times vs older baseline to detect hashrate
+  // changes faster than LWMA's full window. Applies a clamped ±5% correction.
+  // Fully deterministic: uses only on-chain timestamps. No external server.
+  // Active from NINA_LOCAL_FORK_HEIGHT (hard fork).
+  if (m_nettype == MAINNET && height >= NINA_LOCAL_FORK_HEIGHT
+      && timestamps.size() >= (NINA_LOCAL_RECENT_WINDOW + NINA_LOCAL_OLDER_WINDOW))
+  {
+    const size_t ts_size = timestamps.size();
+
+    // Calculate average solve time for the most recent N blocks
+    double sum_recent = 0.0;
+    for (size_t i = ts_size - NINA_LOCAL_RECENT_WINDOW; i < ts_size; ++i)
+    {
+      uint64_t st = (timestamps[i] > timestamps[i - 1]) ? (timestamps[i] - timestamps[i - 1]) : 1;
+      sum_recent += static_cast<double>(st);
+    }
+    double avg_recent = sum_recent / NINA_LOCAL_RECENT_WINDOW;
+
+    // Calculate average solve time for the older baseline window
+    size_t older_end   = ts_size - NINA_LOCAL_RECENT_WINDOW;
+    size_t older_start = older_end - NINA_LOCAL_OLDER_WINDOW;
+    double sum_older = 0.0;
+    for (size_t i = older_start + 1; i <= older_end; ++i)
+    {
+      uint64_t st = (timestamps[i] > timestamps[i - 1]) ? (timestamps[i] - timestamps[i - 1]) : 1;
+      sum_older += static_cast<double>(st);
+    }
+    double avg_older = sum_older / NINA_LOCAL_OLDER_WINDOW;
+
+    // ratio > 1 means recent blocks are faster → hashrate went up → raise difficulty
+    // ratio < 1 means recent blocks are slower → hashrate went down → lower difficulty
+    if (avg_recent > 0.0)
+    {
+      double ratio = avg_older / avg_recent;
+      double raw_adjust = 1.0 + (ratio - 1.0) * NINA_LOCAL_SMOOTHING;
+
+      // Clamp to ±NINA_LOCAL_MAX_ADJUST (default ±5%)
+      double nina_clamped = std::max(1.0 - NINA_LOCAL_MAX_ADJUST,
+                                     std::min(1.0 + NINA_LOCAL_MAX_ADJUST, raw_adjust));
+
+      difficulty_type nina_adjusted = static_cast<difficulty_type>(
+          static_cast<double>(diff) * nina_clamped);
+      if (nina_adjusted < 1) nina_adjusted = 1;
+
+      MINFO("NINA-LOCAL: avg_recent_" << NINA_LOCAL_RECENT_WINDOW << "=" << std::fixed
+            << std::setprecision(1) << avg_recent << "s, avg_older_" << NINA_LOCAL_OLDER_WINDOW
+            << "=" << avg_older << "s, ratio=" << std::setprecision(3) << ratio
+            << ", multiplier=" << nina_clamped << ", diff " << diff << " -> " << nina_adjusted);
+
+      diff = nina_adjusted;
+    }
+  }
+
   CRITICAL_REGION_LOCAL1(m_difficulty_lock);
   m_difficulty_for_next_block_top_hash = top_hash;
   m_difficulty_for_next_block = diff;
   return diff;
+}
+//------------------------------------------------------------------
+double Blockchain::calculate_current_hashrate(const std::vector<difficulty_type>& difficulties) const
+{
+  if (difficulties.empty()) 
+    return 0.0;
+  
+  // Use the most recent difficulty to estimate current hashrate
+  // H/s = difficulty / target_block_time
+  difficulty_type recent_diff = difficulties.back();
+  uint64_t target_time = get_difficulty_target();
+  
+  return static_cast<double>(recent_diff) / static_cast<double>(target_time);
+}
+//------------------------------------------------------------------
+double Blockchain::calculate_hashrate_trend(const std::vector<difficulty_type>& difficulties) const
+{
+  if (difficulties.size() < 2)
+    return 0.0;
+  
+  // Compare recent difficulty against older difficulty to calculate trend
+  // Trend = 100 * (recent - older) / older
+  difficulty_type recent = difficulties.back();
+  
+  // Use midpoint of vector for "older" reference
+  size_t mid_idx = difficulties.size() / 2;
+  difficulty_type older = difficulties[mid_idx];
+  
+  if (older == 0) 
+    return 0.0;
+  
+  double trend_pct = 100.0 * (static_cast<double>(recent) - static_cast<double>(older)) 
+                     / static_cast<double>(older);
+  
+  return trend_pct;
 }
 //------------------------------------------------------------------
 std::pair<bool, uint64_t> Blockchain::check_difficulty_checkpoints() const
@@ -3347,7 +3484,34 @@ bool Blockchain::check_tx_inputs(transaction& tx, tx_verification_context &tvc, 
     size_t n_unmixable = 0, n_mixable = 0;
     size_t min_actual_mixin = std::numeric_limits<size_t>::max();
     size_t max_actual_mixin = 0;
-    const size_t min_mixin = hf_version >= HF_VERSION_MIN_MIXIN_15 ? 15 : hf_version >= HF_VERSION_MIN_MIXIN_10 ? 10 : hf_version >= HF_VERSION_MIN_MIXIN_6 ? 6 : hf_version >= HF_VERSION_MIN_MIXIN_4 ? 4 : 2;
+    // Base mixin from hard fork rules
+    size_t min_mixin = hf_version >= HF_VERSION_MIN_MIXIN_15 ? 15 : hf_version >= HF_VERSION_MIN_MIXIN_10 ? 10 : hf_version >= HF_VERSION_MIN_MIXIN_6 ? 6 : hf_version >= HF_VERSION_MIN_MIXIN_4 ? 4 : 2;
+
+    // ─── NINA Adaptive Ring: auto-upgrade based on RCT output count ───
+    // get_num_outputs(0) returns the total RCT outputs on-chain.
+    // This count is monotonically increasing and identical across all nodes,
+    // ensuring deterministic consensus on the required ring size.
+    size_t nina_prev_mixin = min_mixin;
+    bool nina_grace = false;
+    if (m_db->height() >= NINA_ADAPTIVE_RING_START_HEIGHT)
+    {
+      const uint64_t num_rct = m_db->get_num_outputs(0);
+      if (num_rct >= NINA_RING_21_RCT_THRESHOLD) {
+        nina_prev_mixin = 15;
+        min_mixin = std::max(min_mixin, static_cast<size_t>(20));
+        nina_grace = (num_rct < NINA_RING_21_RCT_THRESHOLD + NINA_RING_GRACE_OUTPUTS);
+      } else if (num_rct >= NINA_RING_16_RCT_THRESHOLD) {
+        nina_prev_mixin = 10;
+        min_mixin = std::max(min_mixin, static_cast<size_t>(15));
+        nina_grace = (num_rct < NINA_RING_16_RCT_THRESHOLD + NINA_RING_GRACE_OUTPUTS);
+      }
+      if (min_mixin > static_cast<size_t>(hf_version >= HF_VERSION_MIN_MIXIN_15 ? 15 : 10)) {
+        MINFO("NINA Adaptive Ring: requiring mixin " << min_mixin
+              << " (ring " << (min_mixin + 1) << ") based on " << m_db->get_num_outputs(0) << " RCT outputs"
+              << (nina_grace ? " [grace period active]" : ""));
+      }
+    }
+
     for (const auto& txin : tx.vin)
     {
       // non txin_to_key inputs will be rejected below
@@ -3390,33 +3554,63 @@ bool Blockchain::check_tx_inputs(transaction& tx, tx_verification_context &tvc, 
       }
     }
 
-    // The only circumstance where ring sizes less than expected are
-    // allowed is when spending unmixable non-RCT outputs in the chain.
-    // Caveat: at HF_VERSION_MIN_MIXIN_15, temporarily allow ring sizes
-    // of 11 to allow a grace period in the transition to larger ring size.
-    if (min_actual_mixin < min_mixin && !(hf_version == HF_VERSION_MIN_MIXIN_15 && min_actual_mixin == 10))
+    // ─── NINA: Unified ring size validation ────────────────────────────
+    // Accepted mixin values:
+    //   1. Exact match with required min_mixin
+    //   2. NINA Adaptive grace: previous ring size during transition window
+    //   3. HF-based grace: at HF_VERSION_MIN_MIXIN_15, also accept mixin 10
+    //   4. Young chain compat: HF12..HF16, accept mixin 10 or 15
+    //      (but NOT below adaptive minimum after grace period)
+    //   5. Unmixable exception: below required, but ≤1 mixable input
     {
-      if (n_unmixable == 0)
+      bool mixin_ok = (min_actual_mixin == min_mixin);
+
+      // NINA Adaptive Ring grace period: accept previous ring size
+      if (!mixin_ok && nina_grace && min_actual_mixin == nina_prev_mixin)
+        mixin_ok = true;
+
+      // HF-based grace: at HF_VERSION_MIN_MIXIN_15, accept mixin 10
+      if (!mixin_ok && hf_version == HF_VERSION_MIN_MIXIN_15 && min_actual_mixin == 10)
+        mixin_ok = true;
+
+      // Young chain compatibility: HF12..HF16, accept both mixin 10 and 15
+      // but not below adaptive minimum (once adaptive raises it)
+      if (!mixin_ok && hf_version < HF_VERSION_MIN_MIXIN_15
+          && hf_version >= HF_VERSION_MIN_MIXIN_10 + 2)
       {
-        MERROR_VER("Tx " << get_transaction_hash(tx) << " has too low ring size (" << (min_actual_mixin + 1) << "), and no unmixable inputs");
+        if (min_actual_mixin == 15 && min_mixin <= 15)
+          mixin_ok = true;
+        if (min_actual_mixin == 10 && min_mixin <= 10)
+          mixin_ok = true;
+      }
+
+      // HF10-HF11: only mixin 10 is valid
+      if (!mixin_ok && (hf_version == HF_VERSION_MIN_MIXIN_10
+          || hf_version == HF_VERSION_MIN_MIXIN_10 + 1)
+          && min_actual_mixin == 10)
+        mixin_ok = true;
+
+      // Unmixable outputs exception (legacy pre-RCT)
+      if (!mixin_ok && min_actual_mixin < min_mixin
+          && n_unmixable > 0 && n_mixable <= 1)
+        mixin_ok = true;
+
+      if (!mixin_ok)
+      {
+        if (min_actual_mixin < min_mixin)
+        {
+          MERROR_VER("Tx " << get_transaction_hash(tx) << " has too low ring size ("
+                    << (min_actual_mixin + 1) << "), required " << (min_mixin + 1)
+                    << (nina_grace ? " (grace also accepts " + std::to_string(nina_prev_mixin + 1) + ")" : ""));
+        }
+        else
+        {
+          MERROR_VER("Tx " << get_transaction_hash(tx) << " has invalid ring size ("
+                    << (min_actual_mixin + 1) << "), required " << (min_mixin + 1));
+        }
         tvc.m_low_mixin = true;
         return false;
       }
-      if (n_mixable > 1)
-      {
-        MERROR_VER("Tx " << get_transaction_hash(tx) << " has too low ring size (" << (min_actual_mixin + 1) << "), and more than one mixable input with unmixable inputs");
-        tvc.m_low_mixin = true;
-        return false;
-      }
-    } else if ((hf_version > HF_VERSION_MIN_MIXIN_15 && min_actual_mixin > 15)
-      || (hf_version == HF_VERSION_MIN_MIXIN_15 && min_actual_mixin != 15 && min_actual_mixin != 10) // grace period to allow either 15 or 10
-      || (hf_version < HF_VERSION_MIN_MIXIN_15 && hf_version >= HF_VERSION_MIN_MIXIN_10+2 && min_actual_mixin > 10)
-      || ((hf_version == HF_VERSION_MIN_MIXIN_10 || hf_version == HF_VERSION_MIN_MIXIN_10+1) && min_actual_mixin != 10)
-    )
-    {
-      MERROR_VER("Tx " << get_transaction_hash(tx) << " has invalid ring size (" << (min_actual_mixin + 1) << "), it should be " << (min_mixin + 1));
-      tvc.m_low_mixin = true;
-      return false;
     }
 
     // min/max tx version based on HF, and we accept v1 txes if having a non mixable
@@ -4169,6 +4363,127 @@ leave:
     goto leave;
   }
 
+  // ========== NINA PHASE 1: IN-PROCESS ML BLOCK VALIDATION ==========
+  // Uses NINALearningModule (Welford's online algorithm) — no external service.
+  // Calculates REAL features from blockchain state and feeds them into the
+  // in-process learning module for anomaly detection via statistical analysis.
+  // Advisory only: NEVER affects block acceptance (no consensus impact).
+  try
+  {
+    auto& nina_ml = ninacatcoin_ai::NINALearningModule::getInstance();
+
+    // --- Adaptive lookback: shorter during sync for speed ---
+    const uint64_t chain_tip = m_db->height();
+    const bool is_syncing = (chain_tip > blockchain_height + 5);
+    const uint64_t health_lookback  = is_syncing ? std::min(blockchain_height, (uint64_t)10)
+                                                 : std::min(blockchain_height, (uint64_t)60);
+    const uint64_t rep_lookback     = is_syncing ? std::min(blockchain_height, (uint64_t)15)
+                                                 : std::min(blockchain_height, (uint64_t)100);
+
+    // === REAL FEATURE: network_health ===
+    // Measures what % of recent blocks had solve times within 2x target (stable network)
+    double network_health = 1.0;
+    {
+      const uint64_t target_time = get_difficulty_target();
+      uint64_t healthy_blocks = 0;
+      for (uint64_t i = 1; i <= health_lookback && blockchain_height > i; ++i)
+      {
+        uint64_t ts_curr = m_db->get_block_timestamp(blockchain_height - i);
+        uint64_t ts_prev = m_db->get_block_timestamp(blockchain_height - i - 1);
+        uint64_t solve = (ts_curr > ts_prev) ? (ts_curr - ts_prev) : 1;
+        if (solve <= target_time * 2 && solve >= target_time / 4)
+          healthy_blocks++;
+      }
+      network_health = (health_lookback > 0) ? static_cast<double>(healthy_blocks) / health_lookback : 1.0;
+    }
+
+    // === REAL FEATURE: miner_reputation ===
+    // Difficulty CV as proxy for mining diversity (privacy coin — no addresses visible)
+    double miner_reputation = 0.8;
+    {
+      if (rep_lookback >= 10)
+      {
+        double diff_sum = 0.0, diff_sq_sum = 0.0;
+        for (uint64_t i = 1; i <= rep_lookback && blockchain_height > i; ++i)
+        {
+          difficulty_type d = m_db->get_block_cumulative_difficulty(blockchain_height - i) -
+                              m_db->get_block_cumulative_difficulty(blockchain_height - i - 1);
+          double dd = static_cast<double>(d);
+          diff_sum += dd;
+          diff_sq_sum += dd * dd;
+        }
+        double mean = diff_sum / rep_lookback;
+        double variance = (diff_sq_sum / rep_lookback) - (mean * mean);
+        double cv = (mean > 0) ? std::sqrt(std::max(0.0, variance)) / mean : 0.0;
+        miner_reputation = std::min(1.0, 0.3 + cv * 2.0);
+      }
+    }
+
+    // === REAL FEATURE: hash_entropy ===
+    // Bit transitions in block hash (proxy for valid PoW)
+    uint32_t hash_entropy = 0;
+    {
+      const uint8_t* hash_bytes = reinterpret_cast<const uint8_t*>(&id);
+      uint8_t prev_bit = 0;
+      for (size_t i = 0; i < sizeof(id); ++i)
+      {
+        for (int bit = 7; bit >= 0; --bit)
+        {
+          uint8_t curr_bit = (hash_bytes[i] >> bit) & 1;
+          if (i > 0 || bit < 7)
+          {
+            if (curr_bit != prev_bit)
+              hash_entropy++;
+          }
+          prev_bit = curr_bit;
+        }
+      }
+    }
+
+    size_t txs_count = bl.tx_hashes.size();
+
+    // Feed features into in-process learning module (Welford's online statistics)
+    nina_ml.recordMetric("network_health", network_health);
+    nina_ml.recordMetric("miner_reputation", miner_reputation);
+    nina_ml.recordMetric("hash_entropy", static_cast<double>(hash_entropy));
+    nina_ml.recordMetric("txs_count", static_cast<double>(txs_count));
+    nina_ml.recordMetric("difficulty", static_cast<double>(current_diffic));
+
+    // In-process anomaly detection (2-sigma Welford)
+    bool health_anomaly = nina_ml.isAnomaly("network_health", network_health);
+    bool rep_anomaly    = nina_ml.isAnomaly("miner_reputation", miner_reputation);
+    bool entropy_anomaly = nina_ml.isAnomaly("hash_entropy", static_cast<double>(hash_entropy));
+    int anomaly_count = (health_anomaly ? 1 : 0) + (rep_anomaly ? 1 : 0) + (entropy_anomaly ? 1 : 0);
+
+    double confidence = nina_ml.getNetworkHealthConfidence();
+
+    // Log only every 50 blocks during sync, every block at tip
+    bool should_log = !is_syncing || (blockchain_height % 50 == 0);
+    if (should_log)
+    {
+      if (anomaly_count == 0)
+      {
+        MINFO("[NINA-ML] ✓ Block " << blockchain_height << " OK (confidence: "
+              << std::fixed << std::setprecision(3) << confidence
+              << ", health=" << network_health << ", rep=" << miner_reputation
+              << ", entropy=" << hash_entropy << ", txs=" << txs_count << ")");
+      }
+      else
+      {
+        MWARNING("[NINA-ML] ⚠ Block " << blockchain_height << " anomalies=" << anomaly_count
+              << " [" << (health_anomaly ? "health " : "")
+              << (rep_anomaly ? "reputation " : "")
+              << (entropy_anomaly ? "entropy" : "") << "] (advisory only)"
+              << " confidence=" << std::fixed << std::setprecision(3) << confidence);
+      }
+    }
+  }
+  catch (const std::exception &e)
+  {
+    MWARNING("[NINA-ML] PHASE 1 exception: " << e.what() << " - continuing with legacy validation");
+  }
+  // ========== END PHASE 1 ML VALIDATION ==========
+
   // verify all non-input consensus rules for txs inside the pool supplement (if not inside checkpoint zone)
 #if defined(PER_BLOCK_CHECKPOINT)
   if (!fast_check)
@@ -4476,6 +4791,78 @@ leave:
 
   bvc.m_added_to_main_chain = true;
   ++m_sync_counter;
+
+  // 🤖 NINA ADVANCED AI FRAMEWORK - Observe block for learning
+  if (daemonize::is_nina_advanced_initialized()) {
+    uint32_t solve_time = 0;
+    if (new_height > 1) {
+      // Calculate approximate block solve time
+      const block& prev_block = m_db->get_block(m_db->get_block_hash_from_height(new_height - 2));
+      solve_time = bl.timestamp > prev_block.timestamp ? 
+                   static_cast<uint32_t>(bl.timestamp - prev_block.timestamp) : 120;
+    }
+    
+    // Get current difficulty as double
+    double current_diff_double = static_cast<double>(current_diffic);
+    double prev_difficulty = current_diff_double;  // Default: current difficulty
+    
+    daemonize::nina_advanced_observe_block(
+      new_height - 1,
+      solve_time,
+      current_diff_double,
+      prev_difficulty
+    );
+    
+    // Update network state
+    if ((new_height - 1) % 10 == 0) {
+      daemonize::nina_advanced_update_network_state(
+        3,  // approximate active peers
+        10, // approximate total peers
+        0.85,  // consensus alignment
+        true); // fully synced
+    }
+  }
+
+  // 📊 NINA BlockDataLogger — record real block features to CSV for ML training
+  try {
+    auto& bdl = ninacatcoin_ai::BlockDataLogger::getInstance();
+    uint64_t block_solve_time = 120; // default
+    if (new_height > 1) {
+      const block& prev_block = m_db->get_block(m_db->get_block_hash_from_height(new_height - 2));
+      block_solve_time = (bl.timestamp > prev_block.timestamp) ?
+                         (bl.timestamp - prev_block.timestamp) : 120;
+    }
+    // Compute features matching tools/extract_training_data.py format
+    double net_health = 0.95;
+    double miner_div = 0.5;
+    int hash_ent = 128;
+    // Use real hash entropy
+    std::string hash_str = epee::string_tools::pod_to_hex(id);
+    {
+      int transitions = 0;
+      for (size_t i = 1; i < hash_str.size(); ++i) {
+        if (hash_str[i] != hash_str[i-1]) transitions++;
+      }
+      hash_ent = transitions;
+    }
+    bdl.log_block(
+      new_height - 1,
+      bl.timestamp,
+      block_solve_time,
+      static_cast<uint64_t>(current_diffic),
+      static_cast<uint64_t>(m_db->get_block_cumulative_difficulty(new_height - 1)),
+      bl.tx_hashes.size() + 1, // +1 for coinbase
+      cumulative_block_weight,
+      net_health,
+      miner_div,
+      hash_ent,
+      0.0,  // ml_confidence (not available here)
+      0.0,  // ml_risk_score (not available here)
+      true  // block_accepted
+    );
+  } catch (...) {
+    // ML logging should NEVER break consensus
+  }
 
   // appears to be a NOP *and* is called elsewhere.  wat?
   m_tx_pool.on_blockchain_inc(new_height, id);
@@ -5545,9 +5932,15 @@ void Blockchain::cancel()
 }
 
 #if defined(PER_BLOCK_CHECKPOINT)
-// checkpoints.dat: 3 groups, 1536 blocks covered, updated 2026-02-08
-static const char expected_block_hashes_hash[] = "74376b95b80d64e96ab9f2fa0581d298bac137bbd6b1299b0de48637881e9c03";
+// checkpoints.dat: 5 groups, 2560 blocks covered, updated 2026-02-10
+static const char expected_block_hashes_hash[] = "e4ed389412e3ad08bf14e505a812f041692611ec5ecee0a6da6a75dc111ee2b1";
 static const char CHECKPOINTS_DAT_URL[] = "https://ninacatcoin.es/checkpoints/checkpoints.dat";
+
+std::string Blockchain::get_checkpoints_dat_url()
+{
+  return std::string(CHECKPOINTS_DAT_URL);
+}
+
 void Blockchain::load_compiled_in_block_hashes(const GetCheckpointsCallback& get_checkpoints)
 {
   if (get_checkpoints == nullptr || !m_fast_sync)

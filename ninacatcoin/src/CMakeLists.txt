@@ -83,10 +83,17 @@ endfunction ()
 include(Version)
 ninacatcoin_add_library(version SOURCES ${CMAKE_BINARY_DIR}/version.cpp DEPENDS genversion)
 
+# Generate AI code integrity hash at compile time
+include(AIIntegrityHash)
+
+# Generate FULL SOURCE integrity hash (covers ALL source files for binary protection)
+include(FullSourceHash)
+
 add_subdirectory(common)
 add_subdirectory(crypto)
 add_subdirectory(ringct)
 add_subdirectory(checkpoints)
+add_subdirectory(ai)
 add_subdirectory(cryptonote_basic)
 add_subdirectory(cryptonote_core)
 add_subdirectory(lmdb)

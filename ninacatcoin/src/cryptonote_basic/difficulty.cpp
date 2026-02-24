@@ -201,41 +201,72 @@ namespace cryptonote {
   }
 
   difficulty_type next_difficulty(std::vector<uint64_t> timestamps, std::vector<difficulty_type> cumulative_difficulties, size_t target_seconds) {
-    //cutoff DIFFICULTY_LAG
-    if(timestamps.size() > DIFFICULTY_WINDOW)
-    {
-      timestamps.resize(DIFFICULTY_WINDOW);
-      cumulative_difficulties.resize(DIFFICULTY_WINDOW);
-    }
 
+    // NINACOIN: LWMA-1 (Linear Weighted Moving Average) difficulty algorithm
+    // Based on zawy12's LWMA-1: https://github.com/zawy12/difficulty-algorithms/issues/3
+    //
+    // Key advantages over the old Monero SMA:
+    // - Weights recent blocks MUCH more heavily (linear weighting)
+    // - Does NOT sort timestamps (uses actual solve times)
+    // - Reacts to hashrate changes within a few blocks instead of hundreds
+    // - Industry standard for small/medium coins
+    //
+    // Formula: next_diff = sum_difficulty * T * (N+1) / (2 * sum_weighted_solvetimes)
 
-    size_t length = timestamps.size();
-    assert(length == cumulative_difficulties.size());
-    if (length <= 1) {
+    const int64_t T = static_cast<int64_t>(target_seconds);
+
+    size_t data_points = timestamps.size();
+    if (data_points <= 1) {
       return 1;
     }
-    static_assert(DIFFICULTY_WINDOW >= 2, "Window is too small");
-    assert(length <= DIFFICULTY_WINDOW);
-    sort(timestamps.begin(), timestamps.end());
-    size_t cut_begin, cut_end;
-    static_assert(2 * DIFFICULTY_CUT <= DIFFICULTY_WINDOW - 2, "Cut length is too large");
-    if (length <= DIFFICULTY_WINDOW - 2 * DIFFICULTY_CUT) {
-      cut_begin = 0;
-      cut_end = length;
-    } else {
-      cut_begin = (length - (DIFFICULTY_WINDOW - 2 * DIFFICULTY_CUT) + 1) / 2;
-      cut_end = cut_begin + (DIFFICULTY_WINDOW - 2 * DIFFICULTY_CUT);
+
+    // N = number of intervals (solve times) to use, capped at DIFFICULTY_WINDOW
+    size_t N = std::min(data_points - 1, static_cast<size_t>(DIFFICULTY_WINDOW));
+
+    // Starting index so we use the most recent N intervals
+    size_t start = data_points - N - 1;
+
+    int64_t sum_weighted_solvetimes = 0;
+    difficulty_type sum_difficulty = 0;
+
+    for (size_t i = 1; i <= N; i++) {
+      size_t idx = start + i;
+
+      // Actual solve time for this block (NOT sorted — uses real order)
+      int64_t solvetime = static_cast<int64_t>(timestamps[idx]) - static_cast<int64_t>(timestamps[idx - 1]);
+
+      // Clamp solve time to [-6*T, 6*T] to limit timestamp manipulation
+      if (solvetime < -6 * T) solvetime = -6 * T;
+      if (solvetime >  6 * T) solvetime =  6 * T;
+
+      // Individual block difficulty
+      difficulty_type diff_i = cumulative_difficulties[idx] - cumulative_difficulties[idx - 1];
+      sum_difficulty += diff_i;
+
+      // Linear weight: recent blocks get weight N, oldest gets weight 1
+      sum_weighted_solvetimes += solvetime * static_cast<int64_t>(i);
     }
-    assert(/*cut_begin >= 0 &&*/ cut_begin + 2 <= cut_end && cut_end <= length);
-    uint64_t time_span = timestamps[cut_end - 1] - timestamps[cut_begin];
-    if (time_span == 0) {
-      time_span = 1;
-    }
-    difficulty_type total_work = cumulative_difficulties[cut_end - 1] - cumulative_difficulties[cut_begin];
-    assert(total_work > 0);
-    boost::multiprecision::uint256_t res =  (boost::multiprecision::uint256_t(total_work) * target_seconds + time_span - 1) / time_span;
-    if(res > max128bit)
-      return 0; // to behave like previous implementation, may be better return max128bit?
+
+    // Prevent division by zero or negative denominator
+    if (sum_weighted_solvetimes <= 0) sum_weighted_solvetimes = 1;
+
+    // LWMA formula:
+    //   next_diff = (sum_difficulty * T * (N + 1)) / (2 * sum_weighted_solvetimes)
+    //
+    // This is equivalent to: avg_difficulty * target / weighted_avg_solvetime
+    // where recent blocks contribute more to the weighted average.
+    boost::multiprecision::uint256_t numerator =
+        boost::multiprecision::uint256_t(sum_difficulty) * T * (N + 1);
+    boost::multiprecision::uint256_t denominator =
+        boost::multiprecision::uint256_t(2) * sum_weighted_solvetimes;
+
+    boost::multiprecision::uint256_t res = numerator / denominator;
+
+    if (res > max128bit)
+      return max128bit.convert_to<difficulty_type>();
+    if (res < 1)
+      return 1;
+
     return res.convert_to<difficulty_type>();
   }
 

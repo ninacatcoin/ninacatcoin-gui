@@ -1087,6 +1087,8 @@ namespace cryptonote
 
     bool is_within_compiled_block_hash_area() const { return is_within_compiled_block_hash_area(m_db->height()); }
     uint64_t get_compiled_block_hash_area_height() const { return m_blocks_hash_of_hashes.size() * HASH_OF_HASHES_STEP; }
+    uint32_t get_compiled_block_hash_groups() const { return static_cast<uint32_t>(m_blocks_hash_of_hashes.size()); }
+    static std::string get_checkpoints_dat_url();
     bool load_checkpoints_dat_from_file(const std::string &file_path);
     uint64_t prevalidate_block_hashes(uint64_t height, const std::vector<crypto::hash> &hashes, const std::vector<uint64_t> &weights);
     uint32_t get_blockchain_pruning_seed() const { return m_db->get_blockchain_pruning_seed(); }
@@ -1432,6 +1434,26 @@ namespace cryptonote
      * @return false if anything is found wrong with the miner transaction, otherwise true
      */
     bool prevalidate_miner_transaction(const block& b, uint64_t height, uint8_t hf_version);
+
+    /**
+     * @brief calculate current network hashrate from recent difficulties
+     * 
+     * Helper for PHASE 2 difficulty optimization
+     * 
+     * @param difficulties recent block difficulties
+     * @return estimated hashrate in hashes/second
+     */
+    double calculate_current_hashrate(const std::vector<difficulty_type>& difficulties) const;
+
+    /**
+     * @brief calculate hashrate trend percentage
+     * 
+     * Helper for PHASE 2 difficulty optimization
+     * 
+     * @param difficulties recent block difficulties  
+     * @return trend as percentage change from earlier average
+     */
+    double calculate_hashrate_trend(const std::vector<difficulty_type>& difficulties) const;
 
     /**
      * @brief validates a miner (coinbase) transaction

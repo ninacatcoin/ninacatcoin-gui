@@ -46,63 +46,27 @@
 //   v16: Only Bulletproof+ allowed
 
 const hardfork_t mainnet_hard_forks[] = {
+  // version, height, threshold, time
+  // v1: Genesis — CryptoNight PoW
   { 1,  1,    0, 1706313600 },
-  { 2,  3000, 0, 0 },
-  { 3,  3000, 0, 0 },
-  { 4,  3000, 0, 0 },
-  { 5,  3000, 0, 0 },
-  { 6,  3000, 0, 0 },
-  { 7,  3000, 0, 0 },
-  { 8,  3000, 0, 0 },
-  { 9,  3000, 0, 0 },
-  { 10, 3000, 0, 0 },
-  { 11, 3000, 0, 0 },
-  { 12, 3000, 0, 0 },
-  { 13, 3000, 0, 0 },
-  { 14, 3000, 0, 0 },
-  { 15, 3000, 0, 0 },
-  { 16, 3000, 0, 0 },
+  // v16: All features activated — RandomX PoW, RingCT, CLSAG, Bulletproof+, View Tags
+  // Jumping directly from v1 to v16 is safe: all HF checks use >= comparisons,
+  // so v16 satisfies all intermediate version requirements (v2-v15).
+  // add_fork() requires strictly increasing (version, height, time).
+  { 16, 3000, 0, 1706400000 },
 };
 const size_t num_mainnet_hard_forks = sizeof(mainnet_hard_forks) / sizeof(mainnet_hard_forks[0]);
 const uint64_t mainnet_hard_fork_version_1_till = 2999;
 
 const hardfork_t testnet_hard_forks[] = {
   { 1,  1,    0, 1706313600 },
-  { 2,  3000, 0, 0 },
-  { 3,  3000, 0, 0 },
-  { 4,  3000, 0, 0 },
-  { 5,  3000, 0, 0 },
-  { 6,  3000, 0, 0 },
-  { 7,  3000, 0, 0 },
-  { 8,  3000, 0, 0 },
-  { 9,  3000, 0, 0 },
-  { 10, 3000, 0, 0 },
-  { 11, 3000, 0, 0 },
-  { 12, 3000, 0, 0 },
-  { 13, 3000, 0, 0 },
-  { 14, 3000, 0, 0 },
-  { 15, 3000, 0, 0 },
-  { 16, 3000, 0, 0 },
+  { 16, 3000, 0, 1706400000 },
 };
 const size_t num_testnet_hard_forks = sizeof(testnet_hard_forks) / sizeof(testnet_hard_forks[0]);
 const uint64_t testnet_hard_fork_version_1_till = 2999;
 
 const hardfork_t stagenet_hard_forks[] = {
   { 1,  1,    0, 1706313600 },
-  { 2,  3000, 0, 0 },
-  { 3,  3000, 0, 0 },
-  { 4,  3000, 0, 0 },
-  { 5,  3000, 0, 0 },
-  { 6,  3000, 0, 0 },
-  { 7,  3000, 0, 0 },
-  { 8,  3000, 0, 0 },
-  { 9,  3000, 0, 0 },
-  { 10, 3000, 0, 0 },
-  { 11, 3000, 0, 0 },
-  { 12, 3000, 0, 0 },
-  { 13, 3000, 0, 0 },
-  { 14, 3000, 0, 0 },
-  { 15, 3000, 0, 0 },
-  { 16, 3000, 0, 0 },
+  { 16, 3000, 0, 1706400000 },
 };
 const size_t num_stagenet_hard_forks = sizeof(stagenet_hard_forks) / sizeof(stagenet_hard_forks[0]);
