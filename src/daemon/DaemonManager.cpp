@@ -48,8 +48,40 @@ namespace {
     static const int DAEMON_START_TIMEOUT_SECONDS = 120;
 }
 
+bool DaemonManager::isDaemonProcessRunning() const
+{
+#ifdef Q_OS_WIN
+    QProcess p;
+    p.setProgram("tasklist");
+    p.setArguments({"/FI", "IMAGENAME eq ninacatcoind.exe", "/NH", "/FO", "CSV"});
+    p.start();
+    p.waitForFinished(5000);
+    QString output = p.readAllStandardOutput();
+    return output.contains("ninacatcoind.exe", Qt::CaseInsensitive);
+#else
+    QProcess p;
+    p.setProgram("pgrep");
+    p.setArguments({"-x", "ninacatcoind"});
+    p.start();
+    p.waitForFinished(5000);
+    return p.exitCode() == 0;
+#endif
+}
+
 bool DaemonManager::start(const QString &flags, NetworkType::Type nettype, const QString &dataDir, const QString &bootstrapNodeAddress, bool noSync /* = false*/, bool pruneBlockchain /* = false*/)
 {
+    // Prevent launching a second daemon if one is already running
+    if (isDaemonProcessRunning())
+    {
+        qDebug() << "DaemonManager: daemon already running, skipping start";
+        m_scheduler.run([this, nettype, dataDir] {
+            if (startWatcher(nettype, dataDir)) {
+                emit daemonStarted();
+            }
+        });
+        return true;
+    }
+
     if (!QFileInfo(m_ninacatcoind).isFile())
     {
         emit daemonStartFailure("\"" + QDir::toNativeSeparators(m_ninacatcoind) + "\" " + tr("executable is missing"));

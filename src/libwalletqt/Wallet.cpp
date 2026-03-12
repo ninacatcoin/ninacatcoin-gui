@@ -726,9 +726,7 @@ void Wallet::commitTransactionAsync(PendingTransaction *t)
 {
     m_scheduler.run([this, t] {
         auto txIdList = t->txid();  // retrieve before commit
-        // Convert QStringList to QString (take the first txid)
-        QString txidString = txIdList.length() > 0 ? txIdList.at(0) : "";
-        emit transactionCommitted(t->commit(), t, txidString);
+        emit transactionCommitted(t->commit(), t, txIdList);
     });
 }
 

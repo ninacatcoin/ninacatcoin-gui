@@ -302,7 +302,7 @@ bool WalletManager::addressValid(const QString &address, NetworkType::Type netty
 bool WalletManager::keyValid(const QString &key, const QString &address, bool isViewKey,  NetworkType::Type nettype) const
 {
     std::string error;
-    if(ninacatcoin::Wallet::keyValid(key.toStdString(), address.toStdString(), isViewKey, static_cast<ninacatcoin::NetworkType>(nettype), error)){
+    if(!ninacatcoin::Wallet::keyValid(key.toStdString(), address.toStdString(), isViewKey, static_cast<ninacatcoin::NetworkType>(nettype), error)){
         qDebug() << QString::fromStdString(error);
         return false;
     }

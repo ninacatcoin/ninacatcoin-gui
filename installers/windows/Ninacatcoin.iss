@@ -111,20 +111,6 @@ Source: "bin\start-low-graphics-mode.bat"; DestDir: "{app}"; Flags: ignoreversio
 ; Mesa, open-source OpenGL implementation; part of "low-level graphics" support
 Source: "bin\opengl32sw.dll"; DestDir: "{app}"; Flags: ignoreversion
 
-; libcurl library for HTTPS checkpoint downloads and dependencies
-Source: "bin\libcurl-4.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "bin\libssl-3-x64.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "bin\libcrypto-3-x64.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "bin\libidn2-0.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "bin\libzstd.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "bin\libnghttp2-14.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "bin\libnghttp3-9.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "bin\libngtcp2-16.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "bin\libngtcp2_crypto_ossl-0.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "bin\libpsl-5.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "bin\libssh2-1.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "bin\libunistring-5.dll"; DestDir: "{app}"; Flags: ignoreversion
-
 
 ; Delete any files and directories that were installed by previous installer versions but are not
 ; needed anymore, thanks to the static linking of the GUI wallet exe - all those things are now
@@ -184,18 +170,6 @@ Type: files; Name: "{app}\zlib1.dll"
 Type: files; Name: "{app}\libhidapi-0.dll"
 Type: files; Name: "{app}\libeay32.dll"
 Type: files; Name: "{app}\ssleay32.dll"
-Type: files; Name: "{app}\libcurl-4.dll"
-Type: files; Name: "{app}\libssl-3-x64.dll"
-Type: files; Name: "{app}\libcrypto-3-x64.dll"
-Type: files; Name: "{app}\libidn2-0.dll"
-Type: files; Name: "{app}\libzstd.dll"
-Type: files; Name: "{app}\libnghttp2-14.dll"
-Type: files; Name: "{app}\libnghttp3-9.dll"
-Type: files; Name: "{app}\libngtcp2-16.dll"
-Type: files; Name: "{app}\libngtcp2_crypto_ossl-0.dll"
-Type: files; Name: "{app}\libpsl-5.dll"
-Type: files; Name: "{app}\libssh2-1.dll"
-Type: files; Name: "{app}\libunistring-5.dll"
 Type: files; Name: "{app}\start-high-dpi.bat"
 Type: files; Name: "{group}\Utilities\x (Check Blockchain Folder).lnk"
 

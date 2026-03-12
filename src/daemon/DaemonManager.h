@@ -49,6 +49,7 @@ public:
 
     Q_INVOKABLE bool start(const QString &flags, NetworkType::Type nettype, const QString &dataDir = "", const QString &bootstrapNodeAddress = "", bool noSync = false, bool pruneBlockchain = false);
     Q_INVOKABLE void stopAsync(NetworkType::Type nettype, const QString &dataDir, const QJSValue& callback);
+    Q_INVOKABLE bool isDaemonProcessRunning() const;
 
     Q_INVOKABLE bool noSync() const noexcept;
     // return true if daemon process is started

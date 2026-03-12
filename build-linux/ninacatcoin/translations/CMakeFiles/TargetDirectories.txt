@@ -1,3 +1,0 @@
-/mnt/i/ninacatcoin-gui/build-linux/ninacatcoin/translations/CMakeFiles/generate_translations_header.dir
-/mnt/i/ninacatcoin-gui/build-linux/ninacatcoin/translations/CMakeFiles/edit_cache.dir
-/mnt/i/ninacatcoin-gui/build-linux/ninacatcoin/translations/CMakeFiles/rebuild_cache.dir

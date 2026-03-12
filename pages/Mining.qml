@@ -587,11 +587,11 @@ Rectangle {
     function getDefaultDaemonZmqPort(networkType) {
         switch (parseInt(networkType)) {
             case NetworkType.STAGENET:
-                return 39082;
+                return 39022;
             case NetworkType.TESTNET:
-                return 29082;
+                return 29022;
             default:
-                return 19082;
+                return 19022;
         }
     }
 

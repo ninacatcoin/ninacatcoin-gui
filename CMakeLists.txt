@@ -3,9 +3,9 @@ project(ninacatcoin-gui)
 
 message(STATUS "Initiating compile using CMake ${CMAKE_VERSION}")
 
-set(VERSION_MAJOR "18")
-set(VERSION_MINOR "4")
-set(VERSION_REVISION "4")
+set(VERSION_MAJOR "1")
+set(VERSION_MINOR "0")
+set(VERSION_REVISION "0")
 set(VERSION "0.${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_REVISION}")
 
 option(STATIC "Link libraries statically, requires static Qt")
@@ -202,10 +202,34 @@ if(QT5_PKG_CONFIG_FOUND)
   set(QT5_LIBRARIES ${${QT5_PKG_CONFIG}_LIBRARIES} ${${QT5_PKG_CONFIG}_LDFLAGS_OTHER})
   include_directories(${${QT5_PKG_CONFIG}_INCLUDE_DIRS})
   link_directories(${${QT5_PKG_CONFIG}_LIBRARY_DIRS})
+
+  # Ensure the linker can find Qt5 static libraries under qt5-static
+  if(STATIC)
+    link_directories(${QT_INSTALL_PREFIX}/lib)
+  endif()
+endif()
+
+# Collect Qt5 plugins
+set(_QT5_GUI_PLUGINS ${Qt5Gui_PLUGINS})
+
+# In static builds, exclude the virtual keyboard plugin to avoid
+# unresolved Q_IMPORT_PLUGIN references for VK QML sub-plugins
+if(STATIC)
+  set(_QT5_GUI_PLUGINS_FILTERED)
+  foreach(_plugin ${_QT5_GUI_PLUGINS})
+    get_target_property(_plugin_location ${_plugin} LOCATION)
+    string(FIND "${_plugin_location}" "virtualkeyboard" _vk_found)
+    if(_vk_found EQUAL -1)
+      list(APPEND _QT5_GUI_PLUGINS_FILTERED ${_plugin})
+    else()
+      message(STATUS "Excluding Qt plugin: ${_plugin}")
+    endif()
+  endforeach()
+  set(_QT5_GUI_PLUGINS ${_QT5_GUI_PLUGINS_FILTERED})
 endif()
 
 list(APPEND QT5_LIBRARIES
-  ${Qt5Gui_PLUGINS}
+  ${_QT5_GUI_PLUGINS}
   ${Qt5Svg_PLUGINS}
   ${Qt5Qml_PLUGINS}
   ${Qt5Network_PLUGINS}
@@ -265,6 +289,38 @@ if(STATIC)
   if(NOT ${Qt5Core_VERSION} VERSION_LESS 5.14)
      list(APPEND QT5_EXTRA_LIBRARIES_LIST qmlplugin)
   endif()
+
+  # Qt5QmlWorkerScript is needed by qtquick2plugin in Qt >= 5.14
+  if(NOT ${Qt5Core_VERSION} VERSION_LESS 5.14)
+    list(APPEND QT5_EXTRA_LIBRARIES_LIST Qt5QmlWorkerScript)
+  endif()
+
+  # Also search under QT_INSTALL_PREFIX for static Qt installations where
+  # the qml plugins may be under a different prefix than pkg-config reports
+  set(QT5_EXTRA_QML_ROOT "${QT_INSTALL_PREFIX}/qml")
+  if(EXISTS "${QT5_EXTRA_QML_ROOT}")
+    list(APPEND QT5_EXTRA_PATHS ${QT5_EXTRA_QML_ROOT}/Qt/labs/folderlistmodel)
+    list(APPEND QT5_EXTRA_PATHS ${QT5_EXTRA_QML_ROOT}/Qt/labs/settings)
+    list(APPEND QT5_EXTRA_PATHS ${QT5_EXTRA_QML_ROOT}/Qt/labs/platform)
+    list(APPEND QT5_EXTRA_PATHS ${QT5_EXTRA_QML_ROOT}/QtGraphicalEffects)
+    list(APPEND QT5_EXTRA_PATHS ${QT5_EXTRA_QML_ROOT}/QtGraphicalEffects/private)
+    list(APPEND QT5_EXTRA_PATHS ${QT5_EXTRA_QML_ROOT}/QtMultimedia)
+    list(APPEND QT5_EXTRA_PATHS ${QT5_EXTRA_QML_ROOT}/QtQml)
+    list(APPEND QT5_EXTRA_PATHS ${QT5_EXTRA_QML_ROOT}/QtQml/Models.2)
+    list(APPEND QT5_EXTRA_PATHS ${QT5_EXTRA_QML_ROOT}/QtQuick.2)
+    list(APPEND QT5_EXTRA_PATHS ${QT5_EXTRA_QML_ROOT}/QtQuick/Controls)
+    list(APPEND QT5_EXTRA_PATHS ${QT5_EXTRA_QML_ROOT}/QtQuick/Controls.2)
+    list(APPEND QT5_EXTRA_PATHS ${QT5_EXTRA_QML_ROOT}/QtQuick/Dialogs)
+    list(APPEND QT5_EXTRA_PATHS ${QT5_EXTRA_QML_ROOT}/QtQuick/Dialogs/Private)
+    list(APPEND QT5_EXTRA_PATHS ${QT5_EXTRA_QML_ROOT}/QtQuick/Layouts)
+    list(APPEND QT5_EXTRA_PATHS ${QT5_EXTRA_QML_ROOT}/QtQuick/PrivateWidgets)
+    list(APPEND QT5_EXTRA_PATHS ${QT5_EXTRA_QML_ROOT}/QtQuick/Templates.2)
+    list(APPEND QT5_EXTRA_PATHS ${QT5_EXTRA_QML_ROOT}/QtQuick/Window.2)
+    list(APPEND QT5_EXTRA_PATHS ${QT5_EXTRA_QML_ROOT}/QtQuick/XmlListModel)
+  endif()
+
+  # Also add the Qt lib directory for Qt libraries like Qt5QuickTemplates2, Qt5QuickControls2
+  list(APPEND QT5_EXTRA_PATHS ${QT_INSTALL_PREFIX}/lib)
 
   set(QT5_EXTRA_LIBRARIES)
   foreach(LIBRARY ${QT5_EXTRA_LIBRARIES_LIST})

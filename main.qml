@@ -100,6 +100,7 @@ ApplicationWindow {
     property bool splashDisplayedBeforeButtonRequest;
     property bool themeTransition: false
     property int backgroundSyncType: Wallet.BackgroundSync_Off;
+    property bool isQuitting: false
 
     // fiat price conversion
     property real fiatPrice: 0
@@ -280,6 +281,15 @@ ApplicationWindow {
             walletPassword,
             persistentSettings.nettype,
             persistentSettings.kdfRounds);
+    }
+
+    function gracefulQuit() {
+        if (isQuitting)
+            return;
+        isQuitting = true;
+        closeWallet(function() {
+            Qt.quit();
+        })
     }
 
     function closeWallet(callback) {
@@ -1061,16 +1071,8 @@ ApplicationWindow {
             // Clear tx fields
             middlePanel.transferView.clearFields()
             txConfirmationPopup.clearFields()
-            
-            // txid can be an array or string; extract the first one if array
-            console.log("DEBUG: onTransactionCommitted - txid type:", typeof txid);
-            console.log("DEBUG: onTransactionCommitted - txid value:", txid);
-            console.log("DEBUG: onTransactionCommitted - isArray:", Array.isArray(txid));
-            
-            var txidToShow = Array.isArray(txid) ? (txid.length > 0 ? txid[0] : "") : txid;
-            console.log("DEBUG: txidToShow:", txidToShow);
-            console.log("DEBUG: Calling successfulTxPopup.open() with:", txidToShow);
-            successfulTxPopup.open(txidToShow)
+
+            successfulTxPopup.open(txid)
         }
         currentWallet.refresh()
         currentWallet.disposeTransaction(transaction)
@@ -1747,7 +1749,7 @@ ApplicationWindow {
         onRejected: console.log("data dir selection canceled")
         onAccepted: {
             var dataDir = walletManager.urlToLocalPath(blockchainFileDialog.fileUrl)
-            var validator = daemonManager.validateDataDir(dataDir);
+            var validator = daemonManager.validateDataDir(dataDir, estimatedBlockchainSize);
             if(validator.valid) {
                 persistentSettings.blockchainDataDir = dataDir;
             } else {
@@ -2379,22 +2381,22 @@ ApplicationWindow {
     function getDefaultDaemonRpcPort(networkType) {
         switch (parseInt(networkType)) {
             case NetworkType.STAGENET:
-                return 39081;
+                return 39021;
             case NetworkType.TESTNET:
-                return 29081;
+                return 29021;
             default:
-                return 19081;
+                return 19021;
         }
     }
 
     function getDefaultDaemonZmqPort(networkType) {
         switch (parseInt(networkType)) {
             case NetworkType.STAGENET:
-                return 39082;
+                return 39022;
             case NetworkType.TESTNET:
-                return 29082;
+                return 29022;
             default:
-                return 19082;
+                return 19022;
         }
     }
 
